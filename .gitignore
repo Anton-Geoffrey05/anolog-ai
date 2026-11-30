@@ -1,0 +1,28 @@
+# Python environment
+venv/
+__pycache__/
+*.py[cod]
+
+# Environment variables
+.env
+
+# Database
+*.db
+*.sqlite3
+
+# ML artifacts
+*.pkl
+*.joblib
+*.pt
+*.pth
+
+# IDE
+.vscode/
+
+# System
+.DS_Store
+Thumbs.db
+
+# Test cache
+.pytest_cache/
+.coverage
