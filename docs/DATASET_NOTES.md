@@ -204,3 +204,89 @@ CSV
 ### Output File
 
 `openstack_preprocessed.csv`
+
+
+## Feature Engineering
+
+### Feature Engineering Script
+`scripts/engineer_features.py`
+
+### Input Dataset
+`data/processed/openstack/openstack_preprocessed.csv`
+
+### Output Dataset
+`data/processed/openstack/openstack_minute_features.csv`
+
+### Aggregation Strategy
+- Aggregation interval: 1 minute
+- Aggregation level: System-wide
+- Only active time windows are retained.
+- Events from API, Compute and Scheduler logs are combined.
+- Empty time windows are excluded to avoid artificial zero-activity records.
+
+### Dataset Dimensions
+- Original log records: 207,820
+- Aggregated feature records: 1,772
+- Total columns: 24
+- Numerical model features: 21
+- Normal windows: 1,634
+- Abnormal-scenario windows: 138
+- Mixed-label windows: 0
+
+### Engineered Feature Groups
+
+1. Activity features
+   - Total log count
+
+2. Severity features
+   - INFO count
+   - WARNING count
+   - ERROR count
+   - CRITICAL count
+
+3. HTTP features
+   - HTTP request count
+   - HTTP 4xx count
+   - HTTP 5xx count
+
+4. Response-time features
+   - Response-time observation count
+   - Mean response time
+   - Maximum response time
+   - Response-time standard deviation
+
+5. VM lifecycle features
+   - VM started count
+   - VM stopped count
+   - VM paused count
+   - VM resumed count
+
+6. Diversity features
+   - Unique components
+   - Unique VM identifiers
+   - Unique request identifiers
+
+7. Message features
+   - Average content length
+   - Average word count
+
+### Evaluation Metadata
+- Dataset scenario classification is retained separately.
+- Known anomaly VM associations are retained separately.
+- Neither field is used as a model input feature.
+- Scenario labels represent dataset-level classifications and are not independently verified labels for every log event.
+
+### Feature Validation
+Validation script: `scripts/validate_features.py`
+
+Validation results:
+- Duplicate time windows: 0
+- Missing values: 0
+- Infinite values: 0
+- Severity count mismatches: 0
+- Empty windows: 0
+- Negative response times: 0
+- Invalid HTTP error counts: 0
+- Chronological ordering: PASS
+
+Overall validation result: PASS
