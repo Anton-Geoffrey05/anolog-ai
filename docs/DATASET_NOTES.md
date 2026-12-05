@@ -290,3 +290,164 @@ Validation results:
 - Chronological ordering: PASS
 
 Overall validation result: PASS
+
+
+## Day 4 – Anomaly Detection and Per-VM Operational Analysis
+
+### 1. System-Wide Isolation Forest
+
+- Observations: 1,772
+- Model: Isolation Forest
+- Estimators: 200
+- Contamination: 0.05
+- Random state: 42
+- Predicted anomalies: 89 (5.02%)
+
+The system-wide model identified unusual system activity, but all seven windows containing the 100 known anomaly-associated VM records were classified as normal.
+
+The model primarily identified low-volume activity and differences in source coverage.
+
+### 2. VM-Minute Isolation Forest
+
+- Observations: 3,570
+- Features: 21
+- Predicted anomalies: 144 (4.03%)
+- Known anomaly-associated VM observations: 8
+
+All eight observations containing known anomaly-associated VM records were classified as normal.
+
+Investigation showed that VM-associated records were exclusively INFO-level and did not contain HTTP response or response-time measurements. This limited the usefulness of several operational features.
+
+### 3. Per-VM Operational Feature Engineering
+
+Generated datasets:
+
+- `openstack_vm_operation_features.csv`
+- `openstack_vm_operation_metadata.csv`
+
+Dataset dimensions:
+
+- VM observations: 2,069
+- Numerical model features: 21
+- Total feature columns including VM identifier: 22
+- Metadata columns: 5
+- Known anomaly-associated VMs: 4
+
+Operation duration features:
+
+- Spawn duration mean, maximum and measurement count.
+- Build duration mean, maximum and measurement count.
+- Destroy duration mean, maximum and measurement count.
+- Network deallocation duration mean, maximum and measurement count.
+
+Other features include log volume, component diversity, message statistics, pending-task count and VM lifecycle event counts.
+
+Validation confirmed:
+- No duplicate VM identifiers.
+- No missing or infinite numerical values.
+- No negative numerical values.
+- Feature and metadata identifiers aligned.
+- Scenario labels were consistent for all VMs.
+- Metadata fields were excluded from model features.
+
+### 4. Known VM Operational Pattern Analysis
+
+Comparison of four known anomaly-associated VMs against the other 2,065 VMs:
+
+| Operation | Other VM median | Known VM median |
+|---|---:|---:|
+| Spawn | 19.74 seconds | 36.54 seconds |
+| Build | 20.54 seconds | 37.465 seconds |
+| Destroy | 1.02 seconds | 1.02 seconds |
+| Network deallocation | 0.47 seconds | 0.49 seconds |
+
+The known anomaly-associated VMs had approximately 1.85 times the median spawn duration and 1.82 times the median build duration.
+
+All four known VMs had spawn and build durations above the maximum observed among the other VMs.
+
+### 5. Experimental Duration-Based Detection Rules
+
+Reference thresholds were calculated using the other 2,065 VMs:
+
+- Spawn 99th percentile: 21.532 seconds.
+- Build 99th percentile: 22.384 seconds.
+
+Two rules were evaluated:
+
+OR rule:
+Flag a VM when either spawn or build duration exceeds its threshold.
+
+AND rule:
+Flag a VM when both spawn and build durations exceed their thresholds.
+
+Results:
+
+| Rule | Other VMs flagged | Known VMs detected |
+|---|---:|---:|
+| OR | 22 | 4/4 |
+| AND | 20 | 4/4 |
+
+The AND rule is retained as a candidate experimental rule because it flagged fewer additional VMs while identifying all four known cases.
+
+### 6. Additional Candidate Investigation
+
+The AND rule identified 20 additional VMs:
+
+- Normal scenario: 17
+- Abnormal scenario: 3
+
+These VMs exhibited moderately elevated provisioning durations.
+
+Their operational patterns were generally consistent:
+- Approximately 25 log records per VM.
+- Three components.
+- Two pending-task messages in most cases.
+- Normal destroy durations.
+- Normal network deallocation durations.
+
+These candidates have not been independently verified as incidents and must not automatically be treated as false positives.
+
+### 7. Original Log Context Investigation
+
+Inspected:
+- 100 records associated with the four known VMs.
+- 501 records associated with the 20 additional candidates.
+
+Both groups contained exclusively INFO-level records.
+
+No matches were found for:
+- Error
+- Exception
+- Failed
+- Failure
+- Timeout
+- Timed out
+- Retry
+- Retrying
+- Warning
+- Traceback
+- Refused
+
+Both groups contained the same three main components:
+- `nova.compute.manager`
+- `nova.compute.claims`
+- `nova.virt.libvirt.driver`
+
+The observed distinction is primarily provisioning duration rather than explicit failure messages.
+
+### 8. Day 4 Conclusions and Limitations
+
+The per-VM spawn and build durations provide a promising exploratory anomaly signal.
+
+The system-wide and VM-minute Isolation Forest models did not detect the known VM-associated observations in this dataset.
+
+The duration-based AND rule identified all four known cases and 20 additional candidates. However, only four known cases are available, and the remaining VMs do not have independently verified incident labels.
+
+Therefore:
+- Do not report 100% general anomaly-detection accuracy.
+- Do not classify all additional candidates as incidents.
+- Do not consider the duration thresholds production-ready.
+- Preserve both Isolation Forest models as baselines.
+- Evaluate the duration rule on independent data before deployment.
+
+Future work should investigate model combination, independent validation, and richer operational signals.
