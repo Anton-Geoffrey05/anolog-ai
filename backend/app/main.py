@@ -4,8 +4,9 @@ import time
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 from starlette.exceptions import HTTPException as StarletteHTTPException
-
+from backend.app.api.incidents import router as incidents_router
 from backend.app.core.config import settings
 from backend.app.core.logging_config import setup_logging
 from backend.app.api.health import router as health_router
@@ -26,8 +27,16 @@ app = FastAPI(
         "Investigation and Resolution Platform"
     )
 )
-
-
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 # Request monitoring middleware
 @app.middleware("http")
 async def monitor_requests(request: Request, call_next):
@@ -111,10 +120,17 @@ def root():
 
 
 # API versioning
+# API versioning
 app.include_router(
     health_router,
     prefix="/api/v1",
     tags=["System"]
+)
+
+app.include_router(
+    incidents_router,
+    prefix="/api/v1/incidents",
+    tags=["Incidents"]
 )
 
 

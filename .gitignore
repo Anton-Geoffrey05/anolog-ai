@@ -28,7 +28,13 @@ Thumbs.db
 .coverage
 # Raw and processed research datasets
 data/raw/
-data/processed/
+data/processed/*
+
+# Required runtime datasets
+!data/processed/openstack/
+data/processed/openstack/*
+!data/processed/openstack/openstack_incident_candidates.csv
+!data/processed/openstack/openstack_root_cause_findings.csv
 
 # Experiment artifacts
 notebooks/**/.ipynb_checkpoints/
